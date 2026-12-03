@@ -58,7 +58,7 @@ pub fn run() -> Result<(), &'static str> {
 
 /// Asks the running instance to restore the taskbar and exit. False if none is running.
 pub fn stop() -> bool {
-    let hwnd = unsafe { FindWindowW(w!("DockAutohideWindow"), null()) };
+    let hwnd = unsafe { FindWindowW(w!("AutohideDockWindow"), null()) };
     !hwnd.is_null() && unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0) } != 0
 }
 
@@ -72,15 +72,15 @@ fn create_window() -> Result<(), &'static str> {
         let mut class: WNDCLASSW = zeroed();
         class.lpfnWndProc = Some(window_proc);
         class.hInstance = instance;
-        class.lpszClassName = w!("DockAutohideWindow");
+        class.lpszClassName = w!("AutohideDockWindow");
         check(RegisterClassW(&class) != 0, "cannot register window class")?;
 
         // Never shown, but it has to be a top-level window to receive the
         // logoff/shutdown notifications (message-only windows do not).
         let hwnd = CreateWindowExW(
             0,
-            w!("DockAutohideWindow"),
-            w!("dock-autohide"),
+            w!("AutohideDockWindow"),
+            w!("Autohide-Dock"),
             0,
             0,
             0,

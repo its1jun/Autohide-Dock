@@ -1,4 +1,4 @@
-# Copies the release build to %LOCALAPPDATA%\dock-autohide, registers it to start at
+# Copies the release build to %LOCALAPPDATA%\Autohide-Dock, registers it to start at
 # logon (current user, no admin needed) and starts it now. Safe to re-run to update.
 #   cargo build --release
 #   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
@@ -11,7 +11,7 @@ if (-not (Test-Path $source)) { throw "Not built yet: run 'cargo build --release
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
 # Stop a running copy first (this restores the taskbar), so the exe can be replaced.
-Stop-DockAutohide $name $exe
+Stop-AutohideDock $name $exe
 Copy-Item $source $exe -Force
 
 # Quoted because the profile path may contain spaces.

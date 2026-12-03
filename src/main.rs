@@ -12,12 +12,12 @@ mod window;
 use std::{env, process::ExitCode};
 
 fn main() -> ExitCode {
-    // `dock-autohide --stop` asks the running instance to restore the taskbar and exit.
+    // `Autohide-Dock --stop` asks the running instance to restore the taskbar and exit.
     if env::args_os().any(|arg| arg == "--stop") {
         return if window::stop() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
     }
 
-    // `dock-autohide --restore` undoes what a killed instance left behind (used by uninstall).
+    // `Autohide-Dock --restore` undoes what a killed instance left behind (used by uninstall).
     if env::args_os().any(|arg| arg == "--restore") {
         app::restore_saved();
         return ExitCode::SUCCESS;

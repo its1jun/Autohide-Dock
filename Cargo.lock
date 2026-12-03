@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "dock-autohide"
+name = "Autohide-Dock"
 version = "0.1.0"
 dependencies = [
  "windows-sys",

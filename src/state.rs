@@ -5,7 +5,7 @@ use std::{env, fs, path::PathBuf};
 // next start still knows what to restore instead of mistaking "hidden by us" for
 // the user's preference.
 fn dir() -> Option<PathBuf> {
-    Some(PathBuf::from(env::var_os("LOCALAPPDATA")?).join("dock-autohide"))
+    Some(PathBuf::from(env::var_os("LOCALAPPDATA")?).join("Autohide-Dock"))
 }
 
 fn file() -> Option<PathBuf> {

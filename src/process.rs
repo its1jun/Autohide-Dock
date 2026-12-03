@@ -20,7 +20,7 @@ pub fn check(ok: bool, message: &'static str) -> Result<(), &'static str> {
 /// Sets up the process. Returns false if another instance is already running.
 pub fn init() -> Result<bool, &'static str> {
     // Only one instance may run; a second launch (e.g. autostart + manual) just exits.
-    let mutex = unsafe { CreateMutexW(null(), 0, w!("Local\\dock-autohide")) };
+    let mutex = unsafe { CreateMutexW(null(), 0, w!("Local\\Autohide-Dock")) };
     check(!mutex.is_null(), "cannot create instance mutex")?;
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
         return Ok(false);
