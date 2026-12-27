@@ -47,7 +47,7 @@ impl App {
     pub fn evaluate(&self) {
         let taskbar = self.taskbar.get();
         let Some(height) = taskbar::height(taskbar) else { return };
-        let wanted = detect::fills_vertically(height);
+        let wanted = detect::reaches_taskbar(height);
         if wanted != self.current.get() {
             taskbar::set_autohide(taskbar, wanted);
             // SHAppBarMessage gives no usable result for ABM_SETSTATE; read the state back instead.

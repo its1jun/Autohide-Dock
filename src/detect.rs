@@ -12,7 +12,10 @@ use windows_sys::Win32::{
     },
 };
 
-const TOLERANCE: i32 = 8;
+// How close (px) to the taskbar a window may come before the taskbar hides.
+const MARGIN: i32 = 8;
+// `MONITORINFOF_PRIMARY`
+const PRIMARY: u32 = 1;
 const IGNORED_CLASSES: [&str; 4] = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
 
 struct Search {
@@ -20,7 +23,7 @@ struct Search {
     found: bool,
 }
 
-pub fn fills_vertically(taskbar_height: i32) -> bool {
+pub fn reaches_taskbar(taskbar_height: i32) -> bool {
     let mut search = Search { taskbar_height, found: false };
     unsafe { EnumWindows(Some(visit), &mut search as *mut Search as LPARAM) };
     search.found
@@ -30,7 +33,7 @@ unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> i32 {
     let search = &mut *(lparam as *mut Search);
     // Ordered cheapest first: most windows are rejected before any DWM call or allocation.
     if is_app_window(hwnd)
-        && spans_height(hwnd, search.taskbar_height)
+        && near_taskbar(hwnd, search.taskbar_height)
         && !is_cloaked(hwnd)
         && !is_shell_window(hwnd)
     {
@@ -68,19 +71,21 @@ fn is_shell_window(hwnd: HWND) -> bool {
         .any(|c| c.len() == class.len() && c.bytes().zip(class).all(|(a, &b)| u16::from(a) == b))
 }
 
-fn spans_height(hwnd: HWND, taskbar_height: i32) -> bool {
+fn near_taskbar(hwnd: HWND, taskbar_height: i32) -> bool {
     unsafe {
         let mut monitor: MONITORINFO = zeroed();
         monitor.cbSize = size_of::<MONITORINFO>() as u32;
-        if GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut monitor) == 0 {
+        if GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut monitor) == 0
+            || monitor.dwFlags & PRIMARY == 0
+        {
             return false;
         }
-        let (top, bottom) = (monitor.rcMonitor.top, monitor.rcMonitor.bottom);
+        let bottom = monitor.rcMonitor.bottom;
 
         // The window rectangle contains the DWM frame, so a window failing here cannot
         // pass the exact check below; this skips the DWM call for most windows.
         let mut rect: RECT = zeroed();
-        if GetWindowRect(hwnd, &mut rect) == 0 || !spans(rect.top, rect.bottom, top, bottom, taskbar_height) {
+        if GetWindowRect(hwnd, &mut rect) == 0 || !overlaps(rect.bottom, bottom, taskbar_height) {
             return false;
         }
 
@@ -91,35 +96,27 @@ fn spans_height(hwnd: HWND, taskbar_height: i32) -> bool {
             &mut frame as *mut RECT as *mut c_void,
             size_of::<RECT>() as u32,
         );
-        hr == 0 && spans(frame.top, frame.bottom, top, bottom, taskbar_height)
+        hr == 0 && overlaps(frame.bottom, bottom, taskbar_height)
     }
 }
 
-fn spans(top: i32, bottom: i32, monitor_top: i32, monitor_bottom: i32, taskbar_height: i32) -> bool {
-    top <= monitor_top + TOLERANCE && bottom >= monitor_bottom - taskbar_height - TOLERANCE
+fn overlaps(bottom: i32, monitor_bottom: i32, taskbar_height: i32) -> bool {
+    bottom >= monitor_bottom - taskbar_height - MARGIN
 }
 
 #[cfg(test)]
 mod tests {
-    use super::spans;
+    use super::overlaps;
 
     #[test]
-    fn maximized_window_spans_with_taskbar_visible() {
-        assert!(spans(0, 1032, 0, 1080, 48));
+    fn maximized_window_reaches_taskbar() {
+        assert!(overlaps(1032, 1080, 48));
+        assert!(overlaps(1080, 1080, 48));
     }
 
     #[test]
-    fn maximized_window_spans_with_taskbar_hidden() {
-        assert!(spans(0, 1080, 0, 1080, 48));
-    }
-
-    #[test]
-    fn small_window_does_not_span() {
-        assert!(!spans(200, 700, 0, 1080, 48));
-    }
-
-    #[test]
-    fn window_not_reaching_top_does_not_span() {
-        assert!(!spans(300, 1032, 0, 1080, 48));
+    fn margin_edge() {
+        assert!(overlaps(1024, 1080, 48));
+        assert!(!overlaps(1023, 1080, 48));
     }
 }
