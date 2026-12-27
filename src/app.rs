@@ -13,6 +13,7 @@ pub struct App {
     pub current: Cell<bool>,
     pub original: Cell<Option<bool>>,
     pub last_event: Cell<u64>,
+    pub armed_at: Cell<u64>,
     pub debounce_armed: Cell<bool>,
 }
 
@@ -25,6 +26,7 @@ thread_local! {
             current: Cell::new(false),
             original: Cell::new(None),
             last_event: Cell::new(0),
+            armed_at: Cell::new(0),
             debounce_armed: Cell::new(false),
         }
     };

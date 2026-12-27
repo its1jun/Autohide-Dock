@@ -18,6 +18,8 @@ use crate::{app::APP, process::check};
 
 // Window events only (re)start the debounce timer; the check runs once things settle.
 const DEBOUNCE_MS: u32 = 150;
+// A window that never stops sending events must not postpone the check forever.
+const MAX_WAIT_MS: u64 = 1000;
 pub const DEBOUNCE_TIMER: usize = 1;
 const EVENT_RANGES: [(u32, u32); 6] = [
     (EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND),
@@ -54,19 +56,23 @@ unsafe extern "system" fn on_event(
             if hwnd == app.taskbar.get() {
                 return;
             }
-            app.last_event.set(unsafe { GetTickCount64() });
+            let now = unsafe { GetTickCount64() };
+            app.last_event.set(now);
             if !app.debounce_armed.replace(true) {
+                app.armed_at.set(now);
                 unsafe { SetTimer(app.window.get(), DEBOUNCE_TIMER, DEBOUNCE_MS, None) };
             }
         });
     }
 }
 
-/// Handles the debounce timer: evaluates once no event arrived for `DEBOUNCE_MS`.
+/// Handles the debounce timer: evaluates once no event arrived for `DEBOUNCE_MS`,
+/// or `MAX_WAIT_MS` after the timer was first armed.
 pub fn debounce_fired(hwnd: HWND) {
     APP.with(|app| {
-        let idle = unsafe { GetTickCount64() } - app.last_event.get();
-        if idle < DEBOUNCE_MS as u64 {
+        let now = unsafe { GetTickCount64() };
+        let idle = now - app.last_event.get();
+        if idle < DEBOUNCE_MS as u64 && now - app.armed_at.get() < MAX_WAIT_MS {
             unsafe { SetTimer(hwnd, DEBOUNCE_TIMER, DEBOUNCE_MS - idle as u32, None) };
         } else {
             unsafe { KillTimer(hwnd, DEBOUNCE_TIMER) };

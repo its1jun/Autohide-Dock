@@ -8,7 +8,7 @@ use windows_sys::Win32::{
     },
     UI::WindowsAndMessaging::{
         EnumWindows, GWL_EXSTYLE, GetClassNameW, GetWindowLongW, GetWindowRect, IsIconic,
-        IsWindowVisible, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+        IsWindowVisible, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
     },
 };
 
@@ -50,7 +50,7 @@ fn is_app_window(hwnd: HWND) -> bool {
         }
 
         let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
-        ex_style & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) == 0
+        ex_style & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT) == 0
     }
 }
 
